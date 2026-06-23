@@ -1,7 +1,7 @@
 <?php
 /*   
     author : averywu.tw@gmail.com
-    version : 0.1  
+    version : 0.2  
 */  
 namespace fakeData;
 class fakeData
@@ -12,6 +12,11 @@ class fakeData
     private $gender;
     private $age;
     public function getFakeDatas($count = 1){
+        if (!is_int($count) || $count < 1) {
+            throw new \InvalidArgumentException(
+                'Count must be a positive integer, got: ' . var_export($count, true)
+            );
+        }
         if($count > 1){
             $return = array();
             for($i=0; $i < $count; $i++){
@@ -40,7 +45,8 @@ class fakeData
             30333,30439,30707,31243,31461,31684,31777,32000,32645,32705,32993,33674,33865,33891,34081,34083,34157,34203,34253,34311,34945,35377,35449,35613,36084,
             36249,36899,36938,37041,37045,37101,37138,37159,37165,37329,37666,37912,37912,38446,38515,38520,38867,38991,39340,39342,39640,39759,40643,40654,40852
         );
-        return $this->showChar($this->firstNameArray[rand(0,99)]);
+        $maxIndex = count($this->firstNameArray) - 1;
+        return $this->showChar($this->firstNameArray[rand(0, $maxIndex)]);
     }
     public function getGender(){
         return rand(0,1) === 1 ? 'M':'F';
@@ -61,12 +67,30 @@ class fakeData
         $lens = $len === 10 ? 1 : 2;
         $this->gender = $this->getGender();
         $this->age = $this->getAge();
+        $maxFemaleIndex = count($this->femaleLastNameArray) - 1;
         for($i=0;$i<$lens;$i++){
-            $return .= $this->gender === 'M' ? $this->showChar(rand(19000,40000)) : $this->showChar($this->femaleLastNameArray[rand(0,149)]);
+            if ($this->gender === 'M') {
+                $codePoint = rand(19968, 40869);
+                $return .= $this->showChar($codePoint);
+            } else {
+                $return .= $this->showChar($this->femaleLastNameArray[rand(0, $maxFemaleIndex)]);
+            }
         }
         return $return;
     }
     private function showChar($o) {
-        return mb_convert_encoding('&#'.(int)$o.';', 'utf-8', 'HTML-ENTITIES');
+        if (!is_int($o) && !is_float($o)) {
+            throw new \InvalidArgumentException(
+                'showChar expects a numeric code point, got: ' . gettype($o)
+            );
+        }
+        $codePoint = (int) $o;
+        $char = mb_convert_encoding('&#' . $codePoint . ';', 'utf-8', 'HTML-ENTITIES');
+        if ($char === false) {
+            throw new \RuntimeException(
+                'Failed to convert code point ' . $codePoint . ' to UTF-8 character'
+            );
+        }
+        return $char;
     }
 }
